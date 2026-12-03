@@ -64,6 +64,7 @@ from archnemesis.Data.constants import (
     atm_to_pascal,
     um_to_cm,
     cm_to_um,
+    cm3_to_um3,
     cm_to_m,
     cm2_to_m2,
     um2_to_cm2,
@@ -2362,7 +2363,7 @@ class ForwardModel_0(DumpStrMixin):
             analytical_gradient=True
         )
         #Multiple scattering gradients (adjoint) and aerosol optical property gradients are only included in nemesisfmg
-        full_gradients = nemesis_method.func == self.nemesisfmg
+        full_gradients = nemesis_grad_method.func == self.nemesisfmg
 
         #self.Variables.NUM[:] = 1     #Uncomment for trying numerical differentiation
         if (
@@ -2398,7 +2399,7 @@ class ForwardModel_0(DumpStrMixin):
             #(the most expensive part) uses NCores threads
             self.scattering_threads = NCores if NCores is not None else 1
             try:
-                SPECMOD,dSPECMOD = nemesis_grad_ method()
+                SPECMOD,dSPECMOD = nemesis_grad_method()
             finally:
                 self.scattering_threads = 1
         
@@ -4161,7 +4162,7 @@ class ForwardModel_0(DumpStrMixin):
         if self.optical_gradients:
             self.extra_rows['pops'] = sorted({rec['idust'] for rec in self.optical_gradients})
         for idust in self.extra_rows['pops']:
-            dTAUK = self.LayerX.CONT[LAYINC,idust] * SQ_CM_TO_SQ_METER * SCALE     #(NLAYIN,NPATH)
+            dTAUK = self.LayerX.CONT[LAYINC,idust] * cm2_to_m2 * SCALE     #(NLAYIN,NPATH)
             self.extra_rows['kext'].append(NPAR + len(rows))
             rows.append(np.broadcast_to(dTAUK, dTAUTOT_LAYINC.shape[0:2] + dTAUK.shape))
 
@@ -5896,7 +5897,7 @@ class ForwardModel_0(DumpStrMixin):
             extra = self.extra_rows
             if extra is not None:
                 for irow, icont in zip(extra['ksca'], extra['pops']):
-                    d[:, :, irow, :] += dI_cl[:, :, :, icont] * (Layer.CONT[lay, icont] * SQ_CM_TO_SQ_METER)[None, None, :]
+                    d[:, :, irow, :] += dI_cl[:, :, :, icont] * (Layer.CONT[lay, icont] * cm2_to_m2)[None, None, :]
             #Planck function
             d[:, :, NVMR, :] += dI_bb * dBBdT[:, lay][:, None, :]
             #Lower boundary
@@ -6693,14 +6694,14 @@ def calc_tau_rayleighls_gas(ISPACE,WAVEC,ID,ISO,VMR,TOTAM):
 
     #Scattering cross section of each of the four gases (as in calc_tau_rayleighls)
     if ISPACE==WaveUnitEnum.Wavenumber_cm:
-        wl = 1./WAVEC * CM_TO_MICRON
+        wl = 1./WAVEC * cm_to_um
     else:
         wl = WAVEC
     A = np.array((13.58e-5, 3.48e-5, 37.0e-5, 37.0e-5))
     B = np.array((7.52e-3,  2.3e-3, 12.0e-3, 12.0e-3))
     D = np.array((0.0221,   0.025,    .0922, .0922))
-    loschpm3 = 2.687e19 / CUBIC_CM_TO_CUBIC_MICRON
-    fact = 8.0*(np.pi**3.0)/(3.0*(wl**4.0)*(loschpm3**2.0)) * SQ_MICRON_TO_SQ_CM * SQ_CM_TO_SQ_METER
+    loschpm3 = 2.687e19 / cm3_to_um3
+    fact = 8.0*(np.pi**3.0)/(3.0*(wl**4.0)*(loschpm3**2.0)) * um2_to_cm2 * cm2_to_m2
     sigma = np.zeros((4, NWAVE))
     for j in range(4):
         nr = 1.0 + A[j]*(1.0+B[j]/wl**2.)
