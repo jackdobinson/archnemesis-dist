@@ -397,7 +397,7 @@ class Layer_0(DumpStrMixin):
 
     ####################################################################################################
  
-    def calc_layering(self, H, P, T, ID, VMR, DUST, PARAH2, MOLWT=None):
+    def calc_layering(self, H, P, T, ID, VMR, DUST, PARAH2):
         """
         Function to split atmosphere into layer and calculate their effective properties.
         
@@ -417,20 +417,18 @@ class Layer_0(DumpStrMixin):
             the column j corresponds to the gas with RADTRANS ID ID[j].
         @param DUST: 2D array (NP,NDUST)
             DUST[i,j] is abundance of the dust population j at vertical point i
-            the column j corresponds to the dust population. (particles / kilogram)
-        @param MOLWT: 1D array (NP)
-            Molecular weight at each altitude level in kg mol-1
+            the column j corresponds to the dust population. (particles m^{-3})
         """
         
         #Splitting the atmosphere into layers - Calculating the BASEH and BASEP of each layer
         self.layer_split(H=H, P=P, T=T, LAYANG=self.LAYANG)
         
         #Once we have the layers, we calculate the effective properties of each layer
-        self.layer_average(ID=ID, VMR=VMR, DUST=DUST, PARAH2=PARAH2, MOLWT=MOLWT)
+        self.layer_average(ID=ID, VMR=VMR, DUST=DUST, PARAH2=PARAH2)
 
     ####################################################################################################
 
-    def calc_layeringg(self, H, P, T, ID, VMR, DUST, PARAH2, MOLWT=None, DHDT=None, DHDM=None):
+    def calc_layeringg(self, H, P, T, ID, VMR, DUST, PARAH2, DHDT=None, DHDM=None):
         """
         
         Function to split atmosphere into layer and calculate their effective properties.
@@ -455,9 +453,7 @@ class Layer_0(DumpStrMixin):
             the column j corresponds to the gas with RADTRANS ID ID[j].
         @param DUST: 2D array
             DUST[i,j] is abundance of the dust population j at vertical point i
-            the column j corresponds to the dust population. (particles / kg)
-        @param MOLWT: 1D array (NP)
-            Molecular weight at each altitude level in kg mol-1
+            the column j corresponds to the dust population. (particles m^{-3})
         @param DHDT, DHDM: 2D arrays (NP,NP)
             Rate of change of the heights H with the temperature and the molecular weight at each level, if the heights
             follow hydrostatic equilibrium (Atmosphere.calc_hydrostatH_derivatives). If given, the layer derivative
@@ -469,7 +465,7 @@ class Layer_0(DumpStrMixin):
         self.layer_split(H=H, P=P, T=T, LAYANG=self.LAYANG)
         
         #Once we have the layers, we calculate the effective properties of each layer
-        self.layer_averageg(ID=ID, VMR=VMR, DUST=DUST, PARAH2=PARAH2, MOLWT=MOLWT)
+        self.layer_averageg(ID=ID, VMR=VMR, DUST=DUST, PARAH2=PARAH2)
 
         #If the heights of the profile follow hydrostatic equilibrium, the layer properties also change with the
         #temperature and molecular weight profiles through the heights
@@ -485,9 +481,9 @@ class Layer_0(DumpStrMixin):
                              'is not implemented for LAYTYP=3 (equal path length); the gradients will not include it')
             DHDT, DHDM = None, None
         if DHDT is not None:
-            DTH, DAH, DCH, DDELH, DLNPH = layer_height_derivatives(self.RADIUS, H, P, T, VMR, DUST*1E-3, self.BASEH, self.BASEP,
+            DTH, DAH, DCH, DDELH, DLNPH = layer_height_derivatives(self.RADIUS, H, P, T, VMR, DUST, self.BASEH, self.BASEP,
                                                      self.LAYTYP, LAYANG=self.LAYANG, LAYINT=self.LAYINT,
-                                                     LAYHT=self.LAYHT, NINT=self.NINT, XMOLWT=MOLWT)
+                                                     LAYHT=self.LAYHT, NINT=self.NINT)
             self.DTE = self.DTE + DTH @ DHDT
             self.DAM_T = self.DAM_T + np.transpose(np.tensordot(DAH, DHDT, axes=(1,0)), (0,2,1))
             self.DCO_T = self.DCO_T + np.transpose(np.tensordot(DCH, DHDT, axes=(1,0)), (0,2,1))
@@ -534,7 +530,7 @@ class Layer_0(DumpStrMixin):
 
     ####################################################################################################
 
-    def layer_average(self, ID, VMR, DUST, PARAH2, MOLWT=None):
+    def layer_average(self, ID, VMR, DUST, PARAH2):
         """
         Function to calculate the effective properties of each layer based on the
         layer boundaries, and the reference input profiles
@@ -549,18 +545,16 @@ class Layer_0(DumpStrMixin):
             the column j corresponds to the gas with RADTRANS ID ID[j].
         @param DUST: 2D array
             DUST[i,j] is abundance of the dust population j at vertical point i
-            the column j corresponds to the dust population. (particles / kilogram)
+            the column j corresponds to the dust population. (particles m^{-3])
         @param PARAH2: 1D array
             Para-H2 fraction at each altitude level
-        @param MOLWT: 1D array
-            Molecular weight at each altitude level 
         """
 
         HEIGHT,PRESS,TEMP,TOTAM,AMOUNT,PP,CONT,FRAC,DELH,BASET,LAYSF\
             = layer_average(RADIUS=self.RADIUS, H=self.H, P=self.P, T=self.T,
-                ID=ID, VMR=VMR, DUST=DUST*1E-3, PARAH2=PARAH2, BASEH=self.BASEH, BASEP=self.BASEP,
+                ID=ID, VMR=VMR, DUST=DUST, PARAH2=PARAH2, BASEH=self.BASEH, BASEP=self.BASEP,
                 LAYANG=self.LAYANG, LAYINT=self.LAYINT, LAYHT=self.LAYHT,
-                NINT=self.NINT, XMOLWT=MOLWT)
+                NINT=self.NINT)
         self.HEIGHT = HEIGHT
         self.PRESS = PRESS
         self.TEMP = TEMP
@@ -575,7 +569,7 @@ class Layer_0(DumpStrMixin):
 
     ####################################################################################################
 
-    def layer_averageg(self, ID, VMR, DUST, PARAH2, MOLWT=None):
+    def layer_averageg(self, ID, VMR, DUST, PARAH2):
         """
         Function to calculate the effective properties of each layer based on the
         layer boundaries, and the reference input profiles. In addition, this function
@@ -592,16 +586,14 @@ class Layer_0(DumpStrMixin):
             the column j corresponds to the gas with RADTRANS ID ID[j].
         @param DUST: 2D array
             DUST[i,j] is abundance of the dust population j at vertical point i
-            the column j corresponds to the dust population. (particles / kilogram)
-        @param MOLWT: 1D array
-            Molecular weight at each altitude level 
+            the column j corresponds to the dust population. (particles m^{-3})
         """
         # get averaged layer properties
         HEIGHT,PRESS,TEMP,TOTAM,AMOUNT,PP,CONT,FRAC,DELH,BASET,LAYSF,DTE,DAM,DCO,DPH,DAM_T,DCO_T,DCO_M,DLNP_T\
             = layer_averageg(RADIUS=self.RADIUS, H=self.H, P=self.P, T=self.T,
-                ID=ID, VMR=VMR, DUST=DUST*1E-3, PARAH2=PARAH2, BASEH=self.BASEH, BASEP=self.BASEP,
+                ID=ID, VMR=VMR, DUST=DUST, PARAH2=PARAH2, BASEH=self.BASEH, BASEP=self.BASEP,
                 LAYANG=self.LAYANG, LAYINT=self.LAYINT, LAYHT=self.LAYHT,
-                NINT=self.NINT, XMOLWT=MOLWT)
+                NINT=self.NINT)
         self.HEIGHT = HEIGHT
         self.PRESS = PRESS
         self.TEMP = TEMP
@@ -804,76 +796,73 @@ def interpg(X_data, Y_data, X):
     return Y, J, F
 
 #########################################################################################
-
 def layer_average(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
-                  LAYANG=0.0, LAYINT=LayerIntegrationSchemeEnum.MID_PATH, LAYHT=0.0, NINT=101, XMOLWT=None):
+                  LAYANG=0.0, LAYINT=LayerIntegrationSchemeEnum.MID_PATH, LAYHT=0.0, NINT=101):
     """
-    Calculates average layer properties.
-    Takes an atmosphere profile and a layering shceme specified by
-    layer base altitudes and pressures and returns averaged height,
-    pressure, temperature, VMR for each layer.
+        Calculates average layer properties.
+        Takes an atmosphere profile and a layering shceme specified by
+        layer base altitudes and pressures and returns averaged height,
+        pressure, temperature, VMR for each layer.
 
-    Inputs
-    ------
-    @param RADIUS: real
-        Reference planetary radius where H=0.  Usually at surface for
-        terrestrial planets, or at 1 bar pressure level for gas giants.
-    @param H: 1D array
-        Input profile heights
-    @param P: 1D array
-        Input profile pressures
-    @param T: 1D array
-        Input profile temperatures
-    @param ID: 1D array
-        Gas identifiers.
-    @param VMR: 2D array
-        VMR[i,j] is Volume Mixing Ratio of gas j at vertical point i
-        the column j corresponds to the gas with RADTRANS ID ID[j].
-    @param DUST: 2D array
-        DUST[i,j] is dust density of dust popoulation j at vertical point i  (particles/gram)
-    @param PARAH2: 1D array
-        Para-H2 fraction
-    @param BASEH: 1D array
-        Heights of the layer bases.
-    @param BASEP: 1D array
-        Pressures of the layer bases.
-    @param LAYANG: real
-        Zenith angle in degrees defined at LAYHT.
-    @param LAYINT: LayerIntegrationScheme (enum)
-        Layer integration scheme
-        LayerIntegrationSchemeEnum.MID_PATH = use properties at mid path
-        LayerIntegrationSchemeEnum.ABSORBER_WEIGHTED_AVERAGE = use absorber amount weighted average values
-    @param LAYHT: real
-        Height of the base of the lowest layer. Default 0.0.
-    @param NINT: int
-        Number of integration points to be used if LAYINT=LayerIntegrationSchemeEnum.ABSORBER_WEIGHTED_AVERAGE.
-    @param XMOLWT: 1D array
-        Molecular weight vertical profile in kg mol-1
-
-    Returns
-    -------
-    @param HEIGHT: 1D array
-        Representative height for each layer
-    @param PRESS: 1D array
-        Representative pressure for each layer
-    @param TEMP: 1D array
-        Representative pressure for each layer
-    @param TOTAM: 1D array
-        Total gaseous absorber amounts along the line-of-sight path, i.e.
-        number of molecules per area.
-    @param AMOUNT: 1D array
-        Representative absorber amounts of each gas at each layer.
-        AMOUNT[I,J] is the representative number of gas J molecules
-        in layer I in the form of number of molecules per area.
-    @param PP: 1D array
-        Representative partial pressure for each gas at each layer.
-        PP[I,J] is the representative partial pressure of gas J in layer I.
-    @param DELH: 1D array
-        Layer thicnkness.
-    @param BASET: 1D array
-        Layer base temperature.
-    @param LAYSF: 1D array
-        Layer scaling factor.
+        Inputs
+        ------
+        @param RADIUS: real
+            Reference planetary radius where H=0.  Usually at surface for
+            terrestrial planets, or at 1 bar pressure level for gas giants.
+        @param H: 1D array
+            Input profile heights
+        @param P: 1D array
+            Input profile pressures
+        @param T: 1D array
+            Input profile temperatures
+        @param ID: 1D array
+            Gas identifiers.
+        @param VMR: 2D array
+            VMR[i,j] is Volume Mixing Ratio of gas j at vertical point i
+            the column j corresponds to the gas with RADTRANS ID ID[j].
+        @param DUST: 2D array
+            DUST[i,j] is dust density of dust popoulation j at vertical point i  (particles/m3)
+        @param PARAH2: 1D array
+            Para-H2 fraction
+        @param BASEH: 1D array
+            Heights of the layer bases.
+        @param BASEP: 1D array
+            Pressures of the layer bases.
+        @param LAYANG: real
+            Zenith angle in degrees defined at LAYHT.
+        @param LAYINT: LayerIntegrationScheme (enum)
+            Layer integration scheme
+            LayerIntegrationSchemeEnum.MID_PATH = use properties at mid path
+            LayerIntegrationSchemeEnum.ABSORBER_WEIGHTED_AVERAGE = use absorber amount weighted average values
+        @param LAYHT: real
+            Height of the base of the lowest layer. Default 0.0.
+        @param NINT: int
+            Number of integration points to be used if LAYINT=LayerIntegrationSchemeEnum.ABSORBER_WEIGHTED_AVERAGE.
+        
+        Returns
+        -------
+        @param HEIGHT: 1D array
+            Representative height for each layer
+        @param PRESS: 1D array
+            Representative pressure for each layer
+        @param TEMP: 1D array
+            Representative pressure for each layer
+        @param TOTAM: 1D array
+            Total gaseous absorber amounts along the line-of-sight path, i.e.
+            number of molecules per area.
+        @param AMOUNT: 1D array
+            Representative absorber amounts of each gas at each layer.
+            AMOUNT[I,J] is the representative number of gas J molecules
+            in layer I in the form of number of molecules per area.
+        @param PP: 1D array
+            Representative partial pressure for each gas at each layer.
+            PP[I,J] is the representative partial pressure of gas J in layer I.
+        @param DELH: 1D array
+            Layer thicnkness.
+        @param BASET: 1D array
+            Layer base temperature.
+        @param LAYSF: 1D array
+            Layer scaling factor.
     """
 
     from scipy.integrate import simpson
@@ -914,10 +903,6 @@ def layer_average(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
             NDUST = len(DUST[0])
     else:
         NDUST = 0
-
-    if XMOLWT is None:
-        raise ValueError('error in layer_average :: XMOLWT must be defined')
-    XMOLWT *= 1000. #Converting to molecular weight in g mol-1
     
     # HEIGHT = average layer height
     HEIGHT = np.zeros(NLAY)
@@ -933,8 +918,6 @@ def layer_average(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
     AMOUNT = np.zeros((NLAY, NVMR))
     # PP = gas partial pressures
     PP     = np.zeros((NLAY, NVMR))
-    # MOLWT = mean molecular weight
-    MOLWT  = np.zeros(NLAY)
     # CONT = no. of particles/area for each dust population (particles/m2)
     CONT = np.zeros((NLAY,NDUST))
     
@@ -954,7 +937,6 @@ def layer_average(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
         PRESS = interp(H,P,HEIGHT)
         TEMP = interp(H,T,HEIGHT)
         FRAC = interp(H,PARAH2,HEIGHT)
-        MOLWT = interp(H,XMOLWT,HEIGHT)
         
         # Ideal gas law: N/(Area*Path_length) = P/(k_B*T)
         DUDS = PRESS/(k_B*TEMP)
@@ -976,11 +958,11 @@ def layer_average(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
             if DUST.ndim > 1:
                 for J in range(NDUST):
                     DD = interp(H, DUST[:,J],HEIGHT)  
-                    CONT[:,J] =  DD * TOTAM * MOLWT / AVOGAD
+                    CONT[:,J] = DD * DELS
             else:
                 DD = interp(H, DUST,HEIGHT)  
-                CONT =  DD * TOTAM * MOLWT / AVOGAD
-                
+                CONT = DD * DELS
+    
     elif LAYINT == LayerIntegrationSchemeEnum.ABSORBER_WEIGHTED_AVERAGE:
         # Curtis-Godson equivalent path for a gas with constant mixing ratio
         for I in range(NLAY):
@@ -995,18 +977,17 @@ def layer_average(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
             p = interp(H,P,h)
             temp = interp(H,T,h)
             frac = interp(H,PARAH2,h)
-            molwt = interp(H,XMOLWT,h)
             
-            duds = p/(k_B*temp)
+            duds = p/(k_B*temp) # P / (k_B T) = N / V # gas number density
 
-            amount = np.zeros((NINT, NVMR))
+            #amount = np.zeros((NINT, NVMR))
+            amount = None # placeholder
             
             TOTAM[I] = simpson(duds,x=S)
             HEIGHT[I]  = simpson(h*duds,x=S)/TOTAM[I]
             PRESS[I] = simpson(p*duds,x=S)/TOTAM[I]
             TEMP[I]  = simpson(temp*duds,x=S)/TOTAM[I]
             FRAC[I]  = simpson(frac*duds,x=S)/TOTAM[I]
-            MOLWT[I] = simpson(molwt*duds,x=S)/TOTAM[I]
             
             if VMR.ndim > 1:
                 amount = np.zeros((NINT, NVMR))
@@ -1027,11 +1008,11 @@ def layer_average(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
                     dd = np.zeros((NINT,NDUST))
                     for J in range(NDUST):
                         dd[:,J] = interp(H, DUST[:,J], h)
-                        CONT[I,J] = simpson(dd[:,J]*duds*molwt/AVOGAD,x=S)
+                        CONT[I,J] = simpson(dd[:,J],x=S)     
                 else:
                     dd = interp(H, DUST, h) 
-                    CONT[I] = simpson(dd*duds*molwt/AVOGAD,x=S)
-                    
+                    CONT[I] = simpson(dd,x=S)
+            
     # Scale back to vertical layers
     TOTAM = TOTAM / LAYSF
     if VMR.ndim > 1:
@@ -1045,102 +1026,98 @@ def layer_average(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
         else:
             CONT = CONT/LAYSF
         
-    XMOLWT /= 1000. #Converting back to molecular weight in kg mol-1
-        
     return HEIGHT,PRESS,TEMP,TOTAM,AMOUNT,PP,CONT,FRAC,DELH,BASET,LAYSF
 
 #########################################################################################
 
 def layer_averageg(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
-                  LAYANG=0.0, LAYINT=LayerIntegrationSchemeEnum.MID_PATH, LAYHT=0.0, NINT=101, XMOLWT=None):
+                  LAYANG=0.0, LAYINT=LayerIntegrationSchemeEnum.MID_PATH, LAYHT=0.0, NINT=101):
     """
-    Calculates average layer properties.
-    Takes an atmosphere profile and a layering shceme specified by
-    layer base altitudes and pressures and returns averaged height,
-    pressure, temperature, VMR for each layer.
+        Calculates average layer properties.
+        Takes an atmosphere profile and a layering shceme specified by
+        layer base altitudes and pressures and returns averaged height,
+        pressure, temperature, VMR for each layer.
 
-    Inputs
-    ------
-    @param RADIUS: real
-        Reference planetary radius where H=0.  Usually at surface for
-        terrestrial planets, or at 1 bar pressure level for gas giants.
-    @param H: 1D array
-        Input profile heights
-    @param P: 1D array
-        Input profile pressures
-    @param T: 1D array
-        Input profile temperatures
-    @param ID: 1D array
-        Gas identifiers.
-    @param VMR: 2D array
-        VMR[i,j] is Volume Mixing Ratio of gas j at vertical point i
-        the column j corresponds to the gas with RADTRANS ID ID[j].
-    @param DUST: 2D array
-        DUST[i,j] is dust density of dust popoulation j at vertical point i  (particles/gram)
-    @param PARAH2: 1D array
-        Para-H2 fraction
-    @param BASEH: 1D array
-        Heights of the layer bases.
-    @param BASEP: 1D array
-        Pressures of the layer bases.
-    @param LAYANG: real
-        Zenith angle in degrees defined at LAYHT.
-    @param LAYINT: LayerIntegrationScheme (enum)
-        Layer integration scheme
-        LayerIntegrationSchemeEnum.MID_PATH = use properties at mid path
-        LayerIntegrationSchemeEnum.ABSORBER_WEIGHTED_AVERAGE = use absorber amount weighted average values
-    @param LAYHT: real
-        Height of the base of the lowest layer. Default 0.0.
-    @param NINT: int
-        Number of integration points to be used if LAYINT=LayerIntegrationSchemeEnum.ABSORBER_WEIGHTED_AVERAGE.
-    @param XMOLWT: 1D array
-        Molecular weight vertical profile in kg mol-1
+        Inputs
+        ------
+        @param RADIUS: real
+            Reference planetary radius where H=0.  Usually at surface for
+            terrestrial planets, or at 1 bar pressure level for gas giants.
+        @param H: 1D array
+            Input profile heights
+        @param P: 1D array
+            Input profile pressures
+        @param T: 1D array
+            Input profile temperatures
+        @param ID: 1D array
+            Gas identifiers.
+        @param VMR: 2D array
+            VMR[i,j] is Volume Mixing Ratio of gas j at vertical point i
+            the column j corresponds to the gas with RADTRANS ID ID[j].
+        @param DUST: 2D array
+            DUST[i,j] is dust density of dust popoulation j at vertical point i  (particles/m3)
+        @param PARAH2: 1D array
+            Para-H2 fraction
+        @param BASEH: 1D array
+            Heights of the layer bases.
+        @param BASEP: 1D array
+            Pressures of the layer bases.
+        @param LAYANG: real
+            Zenith angle in degrees defined at LAYHT.
+        @param LAYINT: LayerIntegrationScheme (enum)
+            Layer integration scheme
+            LayerIntegrationSchemeEnum.MID_PATH = use properties at mid path
+            LayerIntegrationSchemeEnum.ABSORBER_WEIGHTED_AVERAGE = use absorber amount weighted average values
+        @param LAYHT: real
+            Height of the base of the lowest layer. Default 0.0.
+        @param NINT: int
+            Number of integration points to be used if LAYINT=LayerIntegrationSchemeEnum.ABSORBER_WEIGHTED_AVERAGE.
+        
+        Returns
+        -------
+        @param HEIGHT: 1D array
+            Representative height for each layer
+        @param PRESS: 1D array
+            Representative pressure for each layer
+        @param TEMP: 1D array
+            Representative pressure for each layer
+        @param TOTAM: 1D array
+            Total gaseous absorber amounts along the line-of-sight path, i.e.
+            number of molecules per area.
+        @param AMOUNT: 1D array
+            Representative absorber amounts of each gas at each layer.
+            AMOUNT[I,J] is the representative number of gas J molecules
+            in layer I in the form of number of molecules per area.
+        @param PP: 1D array
+            Representative partial pressure for each gas at each layer.
+            PP[I,J] is the representative partial pressure of gas J in layer I.
+        @param DELH: 1D array
+            Layer thicnkness.
+        @param BASET: 1D array
+            Layer base temperature.
+        @param LAYSF: 1D array
+            Layer scaling factor.
+        @param DTE: 2D array
+            Matrix relating the temperature in each layer (TEMP) to the input temperature profile (T)
+        @param DAM: 2D array
+            Matrix relating the absorber amounts in each layer (AMOUNT) to the input VMR profile (VMR)
+        @param DCO: 2D array
+            Matrix relating the dust amounts in each layer (CONT) to the input dust profile (DUST)
+        @param DAM_T: 3D array
+            DAM_T[i,j,k] is the rate of change of the amount of gas k in layer i (AMOUNT) with the temperature at
+            point j of the input profile (T), at fixed heights
+        @param DCO_T: 3D array
+            DCO_T[i,j,k] is the rate of change of the amount of dust population k in layer i (CONT) with the temperature
+            at point j of the input profile (T), at fixed heights (only non-zero for dust in particles per gram of atm)
+        @param DCO_M: 3D array
+            DCO_M[i,j,k] is the rate of change of the amount of dust population k in layer i (CONT) with the molecular
+            weight (kg mol-1) at point j of the input profile (only non-zero for dust in particles per gram of atm)
+        @param DLNP_T: 2D array
+            DLNP_T[i,j] is the rate of change of ln(PRESS) in layer i with the temperature at point j of the input
+            profile, at fixed heights (absorber-weighted integration)
 
-    Returns
-    -------
-    @param HEIGHT: 1D array
-        Representative height for each layer
-    @param PRESS: 1D array
-        Representative pressure for each layer
-    @param TEMP: 1D array
-        Representative pressure for each layer
-    @param TOTAM: 1D array
-        Total gaseous absorber amounts along the line-of-sight path, i.e.
-        number of molecules per area.
-    @param AMOUNT: 1D array
-        Representative absorber amounts of each gas at each layer.
-        AMOUNT[I,J] is the representative number of gas J molecules
-        in layer I in the form of number of molecules per area.
-    @param PP: 1D array
-        Representative partial pressure for each gas at each layer.
-        PP[I,J] is the representative partial pressure of gas J in layer I.
-    @param DELH: 1D array
-        Layer thicnkness.
-    @param BASET: 1D array
-        Layer base temperature.
-    @param LAYSF: 1D array
-        Layer scaling factor.
-    @param DTE: 2D array
-        Matrix relating the temperature in each layer (TEMP) to the input temperature profile (T)
-    @param DAM: 2D array
-        Matrix relating the absorber amounts in each layer (AMOUNT) to the input VMR profile (VMR)
-    @param DCO: 2D array
-        Matrix relating the dust amounts in each layer (CONT) to the input dust profile (DUST)
-    @param DAM_T: 3D array
-        DAM_T[i,j,k] is the rate of change of the amount of gas k in layer i (AMOUNT) with the temperature at
-        point j of the input profile (T), at fixed heights
-    @param DCO_T: 3D array
-        DCO_T[i,j,k] is the rate of change of the amount of dust population k in layer i (CONT) with the temperature
-        at point j of the input profile (T), at fixed heights (only non-zero for dust in particles per gram of atm)
-    @param DCO_M: 3D array
-        DCO_M[i,j,k] is the rate of change of the amount of dust population k in layer i (CONT) with the molecular
-        weight (kg mol-1) at point j of the input profile (only non-zero for dust in particles per gram of atm)
-    @param DLNP_T: 2D array
-        DLNP_T[i,j] is the rate of change of ln(PRESS) in layer i with the temperature at point j of the input
-        profile, at fixed heights (absorber-weighted integration)
-
-    The last four outputs (DAM_T, DCO_T, DCO_M, DLNP_T) were added for the analytical Jacobian; layer_averageg returns
-    19 values.
+        The last four outputs (DAM_T, DCO_T, DCO_M, DLNP_T) were added for the analytical Jacobian; layer_averageg returns
+        19 values.
     """
 
     from scipy.integrate import simpson
@@ -1182,10 +1159,6 @@ def layer_averageg(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
     else:
         NDUST = 0
 
-    if XMOLWT is None:
-        raise ValueError('error in layer_average :: XMOLWT must be defined')
-    XMOLWT *= 1000. #Converting to molecular weight in g mol-1
-
     # HEIGHT = average layer height
     HEIGHT = np.zeros(NLAY)
     # PRESS = average layer pressure
@@ -1200,8 +1173,6 @@ def layer_averageg(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
     AMOUNT = np.zeros((NLAY, NVMR))
     # PP = gas partial pressures
     PP     = np.zeros((NLAY, NVMR))
-    # MOLWT = mean molecular weight
-    MOLWT  = np.zeros(NLAY)
     # CONT = no. of particles/area for each dust population (particles/m2)
     CONT = np.zeros((NLAY,NDUST))
     # FRAC = fraction of para-H2 in each layer
@@ -1243,7 +1214,6 @@ def layer_averageg(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
         # Derive other properties from S
         HEIGHT = np.sqrt(S**2+z0**2+2*S*z0*cos) - RADIUS
         PRESS = interp(H,P,HEIGHT)
-        MOLWT = interp(H,XMOLWT,HEIGHT)
         TEMP,J,F = interpg(H,T,HEIGHT)
         for ilay in range(NLAY):
             DTE[ilay,J[ilay]] = DTE[ilay,J[ilay]] + (1.0-F[ilay])
@@ -1289,14 +1259,10 @@ def layer_averageg(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
             if DUST.ndim > 1:
                 for J in range(NDUST):
                     DD = interp(H, DUST[:,J],HEIGHT)  
-                    CONT[:,J] =  DD * TOTAM * MOLWT / AVOGAD
+                    CONT[:,J] = DD * DELS
             else:
                 DD = interp(H, DUST,HEIGHT)  
-                CONT =  DD * TOTAM * MOLWT / AVOGAD
-            
-            for ilay in range(NLAY):
-                DCO[ilay,JJ[ilay]] = DCO[ilay,JJ[ilay]] + (1.0-F[ilay]) * TOTAM[ilay] * MOLWT[ilay] /AVOGAD
-                DCO[ilay,JJ[ilay]+1] = DCO[ilay,JJ[ilay]+1] + (F[ilay]) * TOTAM[ilay] * MOLWT[ilay] /AVOGAD
+                CONT = DD * DELS
 
         #Amounts proportional to TOTAM = PRESS/(k_B*TEMP)*DELS
         if VMR.ndim > 1:
@@ -1304,14 +1270,7 @@ def layer_averageg(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
                 DAM_T[:,:,J] = -(AMOUNT[:,J]/TEMP)[:,None] * DTE
         else:
             DAM_T[:,:,0] = -(AMOUNT/TEMP)[:,None] * DTE
-        
-        
-        if DUST is not None:
-            for J in range(NDUST):
-                DCO_T[:,:,J] = -((CONT[:,J] if DUST.ndim > 1 else CONT)/TEMP)[:,None] * DTE
-                #CONT proportional to MOLWT (g mol-1), interpolated as the temperature (DTE)
-                DCO_M[:,:,J] = ((CONT[:,J] if DUST.ndim > 1 else CONT)/MOLWT*1000.)[:,None] * DTE
-                
+    
     elif LAYINT == LayerIntegrationSchemeEnum.ABSORBER_WEIGHTED_AVERAGE:
         
         # Curtis-Godson equivalent path for a gas with constant mixing ratio
@@ -1325,7 +1284,6 @@ def layer_averageg(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
             S = np.linspace(S0, S1, NINT)
             h = np.sqrt(S**2+z0**2+2*S*z0*cos)-RADIUS   #altitude of the NINT points (m)
             p = interp(H,P,h)                           #pressure at the NINT points (Pa)
-            molwt = interp(H,XMOLWT,h)                           #molecular weight at the NINT points (g mol-1)
             temp,JJ,F = interpg(H,T,h)                  #temperature at the NINT points (K)
             frac,JJP,FP = interpg(H,PARAH2,h)           #fraction of para-H2 at the NINT points 
             duds = p/(k_B*temp)                         #number density at the NINT points (m-3)
@@ -1384,25 +1342,11 @@ def layer_averageg(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
                     dd = np.zeros((NINT,NDUST))
                     for J in range(NDUST):
                         dd[:,J],JJ,F = interpg(H, DUST[:,J], h)   #dust density (m-3) of dust population J at the NINT points
-                        CONT[I,J] = simpson(dd[:,J]*duds*molwt/AVOGAD,x=S)  #column density of dust population J in the layer (m-2)
+                        CONT[I,J] = simpson(dd[:,J],x=S)          #column density of dust population J in the layer (m-2)
                 else:
                     dd,JJ,F = interpg(H, DUST, h) 
-                    CONT[I] = simpson(dd*duds*molwt/AVOGAD,x=S)
-    
-                for iint in range(NINT):
-                    DCO[I,JJ[iint]] = DCO[I,JJ[iint]] + (1.-F[iint])*w[iint]*duds[iint]*molwt[iint]/AVOGAD
-                    DCO[I,JJ[iint]+1] = DCO[I,JJ[iint]+1] + (F[iint])*w[iint]*duds[iint]*molwt[iint]/AVOGAD
-
-                #Rate of change of the dust amounts (in particles per gram of atm) with the temperature profile
-                dd2 = dd.reshape(NINT, -1)
-                for J in range(NDUST):
-                    for iint in range(NINT):
-                        gt = w[iint]*dudsdt[iint]*dd2[iint,J]*molwt[iint]/AVOGAD
-                        DCO_T[I,JJT[iint],J] = DCO_T[I,JJT[iint],J] + (1.-FT[iint])*gt
-                        DCO_T[I,JJT[iint]+1,J] = DCO_T[I,JJT[iint]+1,J] + (FT[iint])*gt
-                        gm = w[iint]*duds[iint]*dd2[iint,J]*1000./AVOGAD     #molwt in g mol-1
-                        DCO_M[I,JJT[iint],J] = DCO_M[I,JJT[iint],J] + (1.-FT[iint])*gm
-                        DCO_M[I,JJT[iint]+1,J] = DCO_M[I,JJT[iint]+1,J] + (FT[iint])*gm
+                    CONT[I] = simpson(dd,x=S)
+                
 
         #Finishing the integration for the matrices
         for IPRO in range(NPRO):
@@ -1434,8 +1378,6 @@ def layer_averageg(RADIUS, H, P, T, ID, VMR, DUST, PARAH2, BASEH, BASEP,
         DAM_T[:,IPRO,:] = (DAM_T[:,IPRO,:].T / LAYSF).T
         DCO_T[:,IPRO,:] = (DCO_T[:,IPRO,:].T / LAYSF).T
         DCO_M[:,IPRO,:] = (DCO_M[:,IPRO,:].T / LAYSF).T
-
-    XMOLWT /= 1000. #Converting back to molecular weight in kg mol-1
 
     return HEIGHT,PRESS,TEMP,TOTAM,AMOUNT,PP,CONT,FRAC,DELH,BASET,LAYSF,DTE,DAM,DCO,DPH,DAM_T,DCO_T,DCO_M,DLNP_T
 
@@ -1500,7 +1442,7 @@ def layer_split(RADIUS, H, P, LAYANG=0.0, LAYHT=0.0, NLAY=20,
     elif LAYTYP == LayerTypeEnum.EQUAL_LOG_PRESSURE: # split by equal log pressure intervals
         PBOT = interp(H,P,LAYHT)  # pressure at base of lowest layer
         BASEP = np.logspace(np.log10(PBOT),np.log10(P[-1]),NLAY+1)[:-1]
-        BASEH = interp(P[::-1],H[::-1],BASEP)
+        BASEH = interp(P[::-1],H[::-1],BASEP, ITYPE=InterpolationMethodEnum.LINEAR)
 
     elif LAYTYP == LayerTypeEnum.EQUAL_HEIGHT: # split by equal height intervals
         BASEH = np.linspace(LAYHT, H[-1], NLAY+1)[:-1]
@@ -1692,8 +1634,8 @@ def base_height_derivatives(H, P, BASEH, BASEP, LAYTYP, LAYHT):
 #########################################################################################
 
 def layer_height_derivatives(RADIUS, H, P, T, VMR, DUST, BASEH, BASEP, LAYTYP,
-                             LAYANG=0.0, LAYINT=LayerIntegrationSchemeEnum.MID_PATH, LAYHT=0.0, NINT=101,
-                             XMOLWT=None):
+                             LAYANG=0.0, LAYINT=LayerIntegrationSchemeEnum.MID_PATH, LAYHT=0.0, NINT=101
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
     Rate of change of the layer temperatures and of the gas and dust amounts in each layer (as calculated by
     layer_averageg) with the heights of the input profile, at fixed pressures, temperatures, vmrs, dust abundances
@@ -1729,7 +1671,6 @@ def layer_height_derivatives(RADIUS, H, P, T, VMR, DUST, BASEH, BASEP, LAYTYP,
         NDUST = DUST.shape[1]
     else:
         NDUST = 0
-    MW = np.zeros(NPRO) if XMOLWT is None else np.asarray(XMOLWT) * 1000.   #g mol-1
 
     #Layer geometry and its derivatives
     sin = np.sin(LAYANG*np.pi/180)
@@ -1794,11 +1735,8 @@ def layer_height_derivatives(RADIUS, H, P, T, VMR, DUST, BASEH, BASEP, LAYTYP,
             DAH[:, :, g] = DAH[:, :, g]/LAYSF[:, None] - (q*TOTAM/LAYSF)[:, None]*DLNSF
         for d in range(NDUST):
             dd, ddd = val(DUST[:, d])
-            
-            mw, dmw = val(MW)
-            cont = dd*TOTAM*mw/AVOGAD
-            dcont = ((ddd*TOTAM*mw + dd*TOTAM*dmw)[:, None]*e + (dd*mw)[:, None]*DTOT)/AVOGAD
-            
+            cont = dd*DELS
+            dcont = (ddd*DELS)[:, None]*e + dd[:, None]*DDELS
             DCH[:, :, d] = dcont/LAYSF[:, None] - (cont/LAYSF)[:, None]*DLNSF
 
     elif LAYINT == LayerIntegrationSchemeEnum.ABSORBER_WEIGHTED_AVERAGE:
@@ -1835,12 +1773,8 @@ def layer_height_derivatives(RADIUS, H, P, T, VMR, DUST, BASEH, BASEP, LAYTYP,
                 DAH[I, :, g] = dam/LAYSF[I] - am/LAYSF[I]*DLNSF[I]
             for d in range(NDUST):
                 dd, ddd = val(DUST[:, d])
-                
-                mw, dmw = val(MW)
-                cont = c*np.sum(w*dd*duds*mw)/AVOGAD
-                dcont = (dc*np.sum(w*dd*duds*mw) + c*((w*(ddd*duds*mw + dd*duds*dmw)) @ e
-                                                        + (w*dd*mw) @ dduds))/AVOGAD
-                
+                cont = c*np.sum(w*dd)
+                dcont = dc*np.sum(w*dd) + c*(w*ddd) @ e
                 DCH[I, :, d] = dcont/LAYSF[I] - cont/LAYSF[I]*DLNSF[I]
 
     else:

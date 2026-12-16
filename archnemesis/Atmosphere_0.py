@@ -496,9 +496,9 @@ class Atmosphere_0(DumpStrMixin):
 
             if self.NDUST>0:
                 # convert it from specific density (N kg^{-1}) to be stored as number density (N m^{-3})
-                dset = h5py_helper.store_data(grp, 'DUST', self.calc_dust_number_density_si(self.DUST))
+                dset = h5py_helper.store_data(grp, 'DUST', self.DUST)
                 dset.attrs['title'] = "Aerosol abundance"
-                dset.attrs['units'] = "particles per gram of atmosphere"
+                dset.attrs['units'] = "number density (particles m^{-3} of atmosphere)"
                 
             if self.PARAH2 is not None:
                 dset = h5py_helper.store_data(grp, 'PARAH2', self.PARAH2)
@@ -580,7 +580,7 @@ class Atmosphere_0(DumpStrMixin):
                 
                 # stored as number density (N m^{-3}), so convert it to specific density (N kg^{-1}) for internal use
                 if self.NDUST>0:
-                    self.DUST = self.calc_dust_specific_density_si(np.array(f.get(name+'/DUST')))
+                    self.DUST = np.array(f.get(name+'/DUST'))
                     
 
                 self.assess()  
@@ -1497,7 +1497,7 @@ class Atmosphere_0(DumpStrMixin):
 
 
         if self.NLOCATIONS==1:
-            dust_number_density = self.calc_dust_number_density_si(self.DUST[:,idust])
+            dust_number_density = self.DUST[:,idust]
 
             #We assume that what is in dust_number_density is in particles m-3, and we integrate it over altitude to get dust column in particles m-2
             dust_col = integrate.simpson(dust_number_density, x=self.H) 
@@ -1513,7 +1513,7 @@ class Atmosphere_0(DumpStrMixin):
         else:
             dust_number_density = np.zeros((self.DUST.shape[0], self.DUST.shape[2]))
             for ilocation in range(self.NLOCATIONS):
-                dust_number_density[:ilocation] = self.calc_dust_number_density_si(self.DUST[:,idust,ilocation])
+                dust_number_density[:ilocation] = self.DUST[:,idust,ilocation]
                 
                 #We assume that what is in dust_number_density is in particles m-3, and we integrate it over altitude to get dust column in particles m-2
                 dust_col = integrate.simpson(dust_number_density[:ilocation], x=self.H[:,ilocation]) 
@@ -1755,7 +1755,7 @@ class Atmosphere_0(DumpStrMixin):
         if self.H is None:
             self.edit_H(height*1E3)   #m
 
-        self.edit_DUST(aerodens*1E3)    #particles per kilogram of atm
+        self.edit_DUST(self.calc_dust_number_density_si(aerodens*1E3))    #particles per kilogram of atm
 
     ##################################################################################
 
@@ -1767,6 +1767,8 @@ class Atmosphere_0(DumpStrMixin):
         if self.NLOCATIONS!=1:
             raise ValueError('error :: write_aerosol only works if NLOCATIONS=1')
         
+        dust_specific_density_cgs = self.calc_dust_specific_density_si(self.DUST)*1E-3
+        
         with open('aerosol.ref', 'w') as f:
             f.write('#aerosol.ref\n')
             f.write(f'{self.NP:<15} {self.NDUST:<15}\n')
@@ -1775,10 +1777,10 @@ class Atmosphere_0(DumpStrMixin):
                 f.write(f'{self.H[i]*1E-3:< 15.8E}')
                 
                 if self.NDUST == 0:
-                    f.write(f'{self.DUST[i]*1E-3:< 15.8E}') # write particles per gram
+                    f.write(f'{dust_specific_density_cgs[i]:< 15.8E}') # write particles per gram
                 else:
                     for j in range(self.NDUST):
-                        f.write(f' {self.DUST[i,j]*1E-3:< 15.8E}') # write particles per gram
+                        f.write(f' {dust_specific_density_cgs[i,j]:< 15.8E}') # write particles per gram
                 f.write('\n')
 
     ##################################################################################

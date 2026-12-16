@@ -196,12 +196,12 @@ class Model66(PreRTModelBase):
         vmr[:, atm_profile_idx] = x1
         atm.edit_VMR(vmr)
         # clouds (aerosol index jspec-1), renormalised as gsetrad.f
-        dust = np.array(atm.DUST)
+        dust = np.array(atm.calc_dust_specific_density_si(atm.DUST)*1E-3)
         for jspec, q, xc in ((jspec1, q1, XCDEEP1), (jspec2, q2, XCDEEP2)):
             if 0 < jspec <= atm.NDUST:
                 dust[:, jspec-1] = q
                 atm.DUST_RENORMALISATION[jspec-1] = xc
-        atm.edit_DUST(dust) # Internal units always (particles / kilogram)
+        atm.edit_DUST(atm.calc_dust_number_density_si(dust*1E3)) # Internal units always in (particles m^{-3})
 
         _lgr.info(f'Model 66 :: pcloud={PCLOUD:.5g} pcond={pcond:.5g} atm; ifla1,ifla2 (1-based) = {ifla1+1},{ifla2+1}; '
                   f'khaze1,khaze2 (1-based) = {kh1+1 if kh1>=0 else -1},{kh2+1 if kh2>=0 else -1}; '

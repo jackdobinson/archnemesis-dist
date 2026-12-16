@@ -266,7 +266,7 @@ class Model32(PreRTModelBase):
 
         _lgr.debug(f'{xprof=}')
         #Now updating the atmosphere class with the new profile
-        atm.DUST[:,atm_profile_idx] = xprof[:] # Internal units always (particles / kilogram)
+        atm.DUST[:,atm_profile_idx] = atm.calc_dust_number_density_si(xprof*1E3) # Internal units always in (particles m^{-3})
         atm.DUST_RENORMALISATION[atm_profile_idx] = tau  #Adding flag to ensure that the dust optical depth is tau
 
         if MakePlot==True:

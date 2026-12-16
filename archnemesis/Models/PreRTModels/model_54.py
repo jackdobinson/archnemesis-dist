@@ -120,11 +120,11 @@ class Model54(PreRTModelBase):
         q = np.maximum(q, 1.0e-36)
         xmap[:, iclip] = 0.0    # profile held at the floor value
 
-        tmp = np.array(atm.DUST) # Internal units always (particles / kilogram)
+        tmp = np.array(atm.calc_dust_specific_density_si(atm.DUST)*1E-3) # Internal units always in (particles m^{-3})
         if tmp.ndim == 1:
             tmp = tmp[:, None]
         tmp[:, atm_profile_idx] = q
-        atm.edit_DUST(tmp) # Internal units always (particles / kilogram)
+        atm.edit_DUST(atm.calc_dust_number_density_si(tmp*1E3)) # Internal units always in (particles m^{-3})
         atm.DUST_RENORMALISATION[atm_profile_idx] = XDEEP
 
         _lgr.info(f'Model 54 :: aerosol {atm_profile_idx+1}: PKNEE={PKNEE:.4g} atm (level {k}), '

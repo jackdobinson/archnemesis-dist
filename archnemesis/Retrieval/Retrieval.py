@@ -1384,7 +1384,6 @@ class Retrieval(DumpStrMixin):
 			VMR = self.Atmosphere.VMR,
 			DUST = self.Atmosphere.DUST,
 			PARAH2 = self.Atmosphere.PARAH2,
-			MOLWT = self.Atmosphere.MOLWT
 		)
 		
 		if self._cached_forward_model_instance is not None:

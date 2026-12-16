@@ -116,34 +116,28 @@ class Model51(PreRTModelBase):
         xmap = np.zeros((npro,npar,npro))
 
         x1 = np.zeros(atm.NP)
-        xref = np.zeros(atm.NP)
         if ipar<atm.NVMR:  #Gas VMR
             jvmr = ipar
-            xref[:] = atm.VMR[:,jvmr]
             x1[:] = xprof
             vmr = np.zeros((atm.NP,atm.NVMR))
             vmr[:,:] = atm.VMR
             vmr[:,jvmr] = x1[:]
             atm.edit_VMR(vmr)
         elif ipar==atm.NVMR: #Temperature
-            xref = atm.T
             x1 = xprof
             atm.edit_T(x1)
         elif ipar>atm.NVMR:
             jtmp = ipar - (atm.NVMR+1)
             if jtmp<atm.NDUST: 
-                xref[:] = atm.DUST[:,jtmp] # Internal units always (particles / kilogram)
                 x1[:] = xprof
                 dust = np.zeros((atm.NP,atm.NDUST))
-                dust[:,:] = atm.DUST
+                dust = atm.calc_dust_specific_density_si(atm.DUST)*1E-3 # profile units in (particles /  gram)
                 dust[:,jtmp] = x1
-                atm.edit_DUST(dust) # Internal units always (particles / kilogram)
+                atm.edit_DUST(atm.calc_dust_number_density_si(dust*1E3)) # Internal units always in (particles m^{-3})
             elif jtmp==atm.NDUST:
-                xref[:] = atm.PARAH2
                 x1[:] = xprof
                 atm.PARAH2 = x1
             elif jtmp==atm.NDUST+1:
-                xref[:] = atm.FRAC
                 x1[:] = xprof
                 atm.FRAC = x1
 

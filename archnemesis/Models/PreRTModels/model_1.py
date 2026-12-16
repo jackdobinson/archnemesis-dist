@@ -194,9 +194,9 @@ class Model1(PreRTModelBase):
         elif atm_profile_type == AtmosphericProfileTypeEnum.TEMPERATURE:
             atm.edit_T(xprof)        
         elif atm_profile_type == AtmosphericProfileTypeEnum.AEROSOL_DENSITY:
-            tmp = np.array(atm.DUST) # Internal units always (particles / kilogram)
+            tmp = np.array(atm.calc_dust_specific_density_si(atm.DUST)) # Internal units always in (particles m^{-3})
             tmp[:,atm_profile_idx] = xprof
-            atm.edit_DUST(tmp) # Internal units always (particles / kilogram)
+            atm.edit_DUST(atm.calc_dust_number_density_si(tmp)) # Internal units always in (particles m^{-3})
         elif atm_profile_type == AtmosphericProfileTypeEnum.PARA_H2_FRACTION:
             atm.PARAH2(xprof)
         elif atm_profile_type == AtmosphericProfileTypeEnum.FRACTIONAL_CLOUD_COVERAGE:
